@@ -238,6 +238,34 @@ class Connections(unittest.TestCase):
                         eof(peer)
                 self.assertEqual(proxy.logs().splitlines().count("POST частями"), 1)
 
+    def test_spooled_commit(self):
+        packet = request("tap", "DevDepot_commitObjects", b"A" * (65 * 1024 * 1024))
+        with Proxy(writable_temp=True) as proxy, proxy.client() as client:
+            initial = set(proxy.log.parent.iterdir())
+            client.settimeout(45)
+            client.sendall(packet)
+            with proxy.peer() as peer:
+                peer.settimeout(45)
+                receive(peer, packet)
+                peer.sendall(response())
+                receive(client, response())
+            self.assertIn("PRE частями", proxy.logs().splitlines())
+            self.assertEqual(set(proxy.log.parent.iterdir()), initial)
+
+    def test_disconnect_after_spilling_to_disk(self):
+        packet = request("tap", "DevDepot_commitObjects", b"A" * (65 * 1024 * 1024))
+        with Proxy() as proxy:
+            initial = set(proxy.log.parent.iterdir())
+            with proxy.client() as client:
+                client.settimeout(30)
+                client.sendall(memoryview(packet)[:-128])
+                client.shutdown(socket.SHUT_WR)
+                eof(client)
+            proxy.assert_no_storage_connection()
+            self.assertEqual(set(proxy.log.parent.iterdir()), initial)
+            self.assertNotIn("POST частями", proxy.logs().splitlines())
+            proxy.exchange()
+
     def test_interrupted_large_request(self):
         with Proxy(writable_temp=False) as proxy:
             proxy.interrupt_large_request()

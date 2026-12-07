@@ -1,4 +1,4 @@
-name: Тестирование
+﻿name: Тестирование
 
 on: [push, pull_request, workflow_dispatch]
 
@@ -7,32 +7,10 @@ permissions:
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v7.1.0
-        with:
-          python-version: '3.14'
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '8.0.x'
-      - uses: otymko/setup-onescript@v1.5.1
-        with:
-          version: '2.2.1'
-      - name: Зависимости и сборка пакета
-        shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          oscript -version
-          opm install opm
-          opm install -l --dev
-          opm build .
-      - name: Тесты OneScript
-        run: oscript tasks/test.os
-      - name: TCP и интеграция с конфигуратором при наличии 1С
-        run: python -m unittest discover -s tools -p "test_*.py" -v
+    uses: autumn-library/workflows/.github/workflows/test.yml@main
+    with:
+      os_versions: '["windows-latest", "ubuntu-latest"]'
+      oscript_version: '2.2.1'
+      dotnet_version: '8.0.x'
+      build_package: true
+      test_script_path: ./tasks/test-ci.os

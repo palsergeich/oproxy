@@ -1,4 +1,4 @@
-﻿name: Тестирование
+name: Тестирование
 
 on: [push, pull_request, workflow_dispatch]
 
@@ -25,9 +25,9 @@ jobs:
         with:
           version: '2.2.1'
       - name: Зависимости и сборка пакета
-        shell: bash
+        shell: pwsh
         run: |
-          set -e
+          $PSNativeCommandUseErrorActionPreference = $true
           oscript -version
           opm install opm
           opm install -l --dev
